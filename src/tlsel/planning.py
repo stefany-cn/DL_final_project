@@ -7,8 +7,9 @@ from pathlib import Path
 
 from tlsel import config as C
 from tlsel.results import lr_search_json_path, run_json_path, selection_json_path
-from tlsel.techniques import TECHNIQUES
+from tlsel.techniques import TECHNIQUES, get_technique
 
+# Na busca de LR, a coluna variant vale "lp_lr" nas linhas da etapa 1 do lpft.
 PLAN_COLUMNS = ("owner", "kind", "dataset", "scenario", "technique", "variant", "seed",
                 "lr_value", "status")
 KINDS = ("lr_search", "train", "selection")
@@ -29,10 +30,15 @@ def build_plan(cfg: dict, owners: dict, results_root: Path | None = None,
     for technique in TECHNIQUES:
         owner = C.owner_of(owners, technique)
         for dataset in datasets:
-            scenario = cfg["lr_search"]["scenario"][dataset]
+            common = dict(owner=owner, kind="lr_search", dataset=dataset, technique=technique,
+                          scenario=cfg["lr_search"]["scenario"][dataset],
+                          seed=cfg["lr_search"]["seed"])
+            if get_technique(technique).two_phase:
+                # Etapa 1 do lpft: escolhe o lp_lr (coluna variant = "lp_lr").
+                for lp_lr in C.lp_lr_grid(cfg):
+                    add(**common, variant="lp_lr", lr_value=lp_lr)
             for lr in C.lr_grid(cfg, technique):
-                add(owner=owner, kind="lr_search", dataset=dataset, scenario=scenario,
-                    technique=technique, seed=cfg["lr_search"]["seed"], lr_value=lr)
+                add(**common, lr_value=lr)
     for technique in TECHNIQUES:
         owner = C.owner_of(owners, technique)
         for dataset in datasets:
@@ -53,7 +59,9 @@ def build_plan(cfg: dict, owners: dict, results_root: Path | None = None,
 def plan_row_path(row: dict, root: Path) -> Path:
     """Caminho do JSON que marca a execução da linha como concluída."""
     if row["kind"] == "lr_search":
-        return lr_search_json_path(root, row["dataset"], row["technique"], float(row["lr_value"]))
+        stage = "lp_lr" if row["variant"] == "lp_lr" else "lr"
+        return lr_search_json_path(root, row["dataset"], row["technique"],
+                                   float(row["lr_value"]), stage=stage)
     if row["kind"] == "train":
         return run_json_path(root, row["dataset"], row["scenario"], row["technique"], int(row["seed"]))
     if row["kind"] == "selection":

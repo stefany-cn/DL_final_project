@@ -86,9 +86,9 @@ make smoke-real  # opcional: mesmo roteiro nos datasets reais (faz download)
 make clean-smoke # apaga results_smoke/
 ```
 
-O `make smoke` roda uma execução de cada técnica, uma busca de LR curta e as duas variantes da
-seleção no dataset sintético `fake`, e confere o formato de todos os arquivos gravados. Leva
-menos de um minuto em CPU.
+O `make smoke` roda uma execução de cada técnica, uma busca de LR curta do `lp` e do `lpft`
+(as duas etapas) e as duas variantes da seleção no dataset sintético `fake`, e confere o
+formato de todos os arquivos gravados (21 JSON). Leva menos de um minuto em CPU.
 
 ## Comandos
 
@@ -103,6 +103,7 @@ python -m tlsel.cli.run --dataset flowers102 --scenario k5 --technique lp --seed
 python -m tlsel.cli.run_batch --owner B
 python -m tlsel.cli.run_batch --owner B --dataset flowers102      # filtros opcionais
 python -m tlsel.cli.run_batch --owner C --include-selection       # inclui as medições da seleção
+python -m tlsel.cli.run_batch --owner C --only-selection          # só as medições da seleção
 
 # Busca de learning rate (grava configs/lr/<tecnica>.yaml)
 python -m tlsel.cli.lr_search --technique ft --dataset bloodmnist
@@ -112,15 +113,22 @@ python -m tlsel.cli.lr_search --owner A
 python -m tlsel.cli.select --dataset bloodmnist --scenario frac10 --seed 0 --variant warmup
 
 # Planejamento e progresso
-python -m tlsel.cli.plan     # gera experiments/plan.csv (276 execuções)
+python -m tlsel.cli.plan     # gera experiments/plan.csv (282 execuções)
 python -m tlsel.cli.status   # concluídas e pendentes por pessoa
 ```
 
 Opções comuns aos comandos de execução: `--smoke` (no máximo 1 época com poucos batches,
-resultados em `results_smoke/`), `--force` (refaz execuções concluídas) e `--device cuda|cpu`.
+resultados em `results_smoke/`), `--force` (refaz execuções concluídas), `--device cuda|cpu`
+e `--autosave` (ao fim de cada execução, faz commit e push só dos arquivos dela; se o envio
+falhar, avisa, copia os arquivos para a pasta `BACKUP_ROOT` e tenta de novo depois).
 
-Total de execuções: 180 treinos principais (10 técnicas x 18 pares cenário/seed), 60 da busca
-de LR (10 técnicas x 2 datasets x 3 valores) e 36 medições da seleção (18 pares x 2 variantes).
+Total de execuções: 180 treinos principais (10 técnicas x 18 pares cenário/seed), 66 da busca
+de LR (10 técnicas x 2 datasets x 3 valores, mais 2 x 3 da etapa do `lp_lr` do `lpft`) e 36
+medições da seleção (18 pares x 2 variantes).
+
+**Busca de LR do `lpft`:** em cada dataset, a etapa 1 escolhe o `lp_lr` (LR da fase 1) com a
+grade do `lp`, e a etapa 2, com esse `lp_lr`, escolhe o LR da fase 2. Os dois valores ficam
+em `configs/lr/lpft.yaml`.
 
 ## Divisão de responsabilidades
 
@@ -144,22 +152,30 @@ esse arquivo.
    Sem esse arquivo, os treinos principais falham com uma mensagem pedindo a busca (ou `--lr`).
 3. **Treinos:** `python -m tlsel.cli.run_batch --owner <letra>` (a Pessoa C acrescenta
    `--include-selection`). Execuções concluídas são puladas.
-4. **Commit dos resultados:** `git add results/ configs/lr/`, commit e push ao fim de cada
-   sessão.
+4. **Envio dos resultados:** com `--autosave` (ligado no notebook do Colab), cada resultado
+   é enviado ao GitHub assim que a execução termina. Sem ele, faça `git add`, commit e push
+   ao fim de cada sessão.
 5. **Status:** `python -m tlsel.cli.status` mostra o que falta para cada pessoa.
+
+Guia passo a passo para o grupo: [`GUIA_PASSO_A_PASSO.md`](GUIA_PASSO_A_PASSO.md) (completo) e
+[`guias/`](guias/) (um guia por pessoa).
 
 ### Uso no Google Colab
 
 Use [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb): troque a letra em
 `OWNER` e rode as células em ordem. O notebook monta o Drive e aponta `DATA_ROOT` para
 `/content/drive/MyDrive/dl-projeto/data`, para os datasets não serem baixados a cada sessão.
-O token do GitHub fica nos Secrets do Colab, nunca no notebook.
+O token do GitHub fica nos Secrets do Colab, nunca no notebook. O `REPO_URL` só é escrito na
+célula 1 desse notebook; os notebooks `00_data_check` e `01_analysis` o leem do Drive.
 
-- **Rode sempre a célula 10 (salvar o progresso) antes de encerrar a sessão.** Ela faz commit
-  e push de `results/` e `configs/lr/`.
+- As células 8 (busca de LR) e 9 (treinos) usam `--autosave`: cada resultado é enviado sozinho
+  ao GitHub. Se o envio falhar, uma cópia vai para `dl-projeto/backup` no Drive e é enviada
+  na próxima execução.
+- **Rode a célula 10 (salvar o progresso) antes de encerrar a sessão**, como garantia. Ela
+  envia `results/`, `results/tables/`, `configs/lr/`, `figures/` e `experiments/`.
 - O Colab gratuito desconecta: rode o lote em partes (por exemplo, `--dataset flowers102`
-  primeiro e depois `--dataset bloodmnist`) e salve o progresso entre elas. Ao reconectar,
-  rode as células de novo: o que já foi concluído é pulado.
+  primeiro e depois `--dataset bloodmnist`). Ao reconectar, rode as células de novo: o que já
+  foi concluído é pulado.
 
 ## Formato dos resultados
 
@@ -167,7 +183,8 @@ Cada execução grava os próprios arquivos (nunca um CSV compartilhado):
 
 - Treinos principais: `results/runs/<dataset>/<cenario>/<tecnica>/seed<k>.json` e
   `seed<k>_preds.npz` (com `y_true`, `y_pred` e `probs` do teste).
-- Busca de LR: `results/lr_search/<dataset>/<tecnica>/lr<valor>.json`.
+- Busca de LR: `results/lr_search/<dataset>/<tecnica>/lr<valor>.json` (no `lpft`, também
+  `lp_lr<valor>.json` para a etapa 1).
 - Seleção: `results/selection/<dataset>/<cenario>/<variante>/seed<k>.json`.
 
 O JSON é gravado só no fim da execução (arquivo temporário e renomeação), então uma

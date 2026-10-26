@@ -17,9 +17,15 @@ B,lr_search,flowers102,k5,ft,,0,0.01,pending
 B,lr_search,bloodmnist,frac10,ft,,0,0.0001,pending
 B,lr_search,bloodmnist,frac10,ft,,0,0.001,pending
 B,lr_search,bloodmnist,frac10,ft,,0,0.01,pending
+B,lr_search,flowers102,k5,lpft,lp_lr,0,0.001,pending
+B,lr_search,flowers102,k5,lpft,lp_lr,0,0.01,pending
+B,lr_search,flowers102,k5,lpft,lp_lr,0,0.1,pending
 B,lr_search,flowers102,k5,lpft,,0,0.0001,pending
 B,lr_search,flowers102,k5,lpft,,0,0.001,pending
 B,lr_search,flowers102,k5,lpft,,0,0.01,pending
+B,lr_search,bloodmnist,frac10,lpft,lp_lr,0,0.001,pending
+B,lr_search,bloodmnist,frac10,lpft,lp_lr,0,0.01,pending
+B,lr_search,bloodmnist,frac10,lpft,lp_lr,0,0.1,pending
 B,lr_search,bloodmnist,frac10,lpft,,0,0.0001,pending
 B,lr_search,bloodmnist,frac10,lpft,,0,0.001,pending
 B,lr_search,bloodmnist,frac10,lpft,,0,0.01,pending

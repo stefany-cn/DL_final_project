@@ -45,8 +45,16 @@ def run_preds_path(root: Path, dataset: str, scenario: str, technique: str, seed
     return Path(root) / "runs" / dataset / scenario / technique / f"seed{seed}_preds.npz"
 
 
-def lr_search_json_path(root: Path, dataset: str, technique: str, lr: float) -> Path:
-    return Path(root) / "lr_search" / dataset / technique / f"lr{format_lr(lr)}.json"
+def lr_search_json_path(root: Path, dataset: str, technique: str, lr: float,
+                        stage: str = "lr") -> Path:
+    """Caminho de um resultado da busca de LR.
+
+    ``stage`` é "lr" (LR principal; no lpft, o da fase 2) ou "lp_lr" (etapa 1 do lpft,
+    que escolhe o LR da fase 1). Os arquivos ficam como lr<valor>.json e lp_lr<valor>.json.
+    """
+    if stage not in ("lr", "lp_lr"):
+        raise ValueError(f"Etapa da busca de LR desconhecida: {stage}")
+    return Path(root) / "lr_search" / dataset / technique / f"{stage}{format_lr(lr)}.json"
 
 
 def selection_json_path(root: Path, dataset: str, scenario: str, variant: str, seed: int) -> Path:

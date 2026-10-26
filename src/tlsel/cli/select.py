@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from tlsel.cli.common import add_execution_args, new_parser
+from tlsel.cli.common import add_execution_args, make_saver, new_parser
 from tlsel.config import load_config
 from tlsel.selection import VARIANTS, run_selection
 
@@ -31,10 +31,11 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(args.config)
     variants = VARIANTS if args.variant == "both" else (args.variant,)
     try:
+        saver = make_saver(args)
         for variant in variants:
             run_selection(cfg, dataset=args.dataset, scenario=args.scenario, seed=args.seed,
                           variant=variant, smoke=args.smoke, force=args.force,
-                          device=args.device, num_workers=args.num_workers)
+                          device=args.device, num_workers=args.num_workers, saver=saver)
     except (KeyError, ValueError) as e:
         print(f"Erro: {e}", file=sys.stderr)
         return 2

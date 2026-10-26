@@ -42,7 +42,8 @@ def main(argv: list[str] | None = None) -> int:
 
     for dataset, scenario in targets:
         print(f"\n##### Smoke em {dataset}/{scenario} #####")
-        search(cfg, owners, cfg["smoke"]["lr_search_technique"], dataset, **opts)
+        for technique in cfg["smoke"]["lr_search_techniques"]:
+            search(cfg, owners, technique, dataset, **opts)
         for technique in TECHNIQUES:
             execute_run(cfg, owners, kind="train", dataset=dataset, scenario=scenario,
                         technique=technique, seed=0, **opts)

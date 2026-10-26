@@ -23,7 +23,7 @@ Responsável pela checagem final: Pessoa A. Marque cada item antes da entrega do
 ## Resultados
 
 - [ ] Resultados brutos em `results/` (JSON e `_preds.npz` de cada execução), versionados no git.
-- [ ] `python -m tlsel.cli.status` mostra as 276 execuções concluídas.
+- [ ] `python -m tlsel.cli.status` mostra as 282 execuções concluídas.
 - [ ] Comando para reproduzir cada tabela e figura documentado:
   - Tabelas de desempenho e Wilcoxon: `python -m analysis.stats --results-root results`
   - Tabelas da P2: `python -m analysis.p2_metrics --results-root results`

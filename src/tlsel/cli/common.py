@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import os
+
+from tlsel.autosave import AutoSaver
 
 
 def new_parser(prog: str, description: str) -> argparse.ArgumentParser:
@@ -26,3 +29,25 @@ def add_execution_args(parser: argparse.ArgumentParser) -> None:
                         help="Workers dos DataLoaders (padrão: valor do config).")
     parser.add_argument("--config", default=None,
                         help="Arquivo de configuração (padrão: configs/default.yaml).")
+    parser.add_argument(
+        "--autosave", action="store_true",
+        help="Ao fim de cada execução, faz commit e push só dos arquivos dela. Se o envio "
+             "falhar, avisa, copia os arquivos para a pasta de backup e tenta de novo depois.",
+    )
+    parser.add_argument(
+        "--backup-dir", default=None,
+        help="Pasta de backup do --autosave (padrão: variável BACKUP_ROOT; no Colab, "
+             "uma pasta do Drive definida pela célula 3).",
+    )
+
+
+def make_saver(args) -> AutoSaver | None:
+    """Cria o AutoSaver se --autosave foi pedido (nunca no modo smoke)."""
+    if not getattr(args, "autosave", False):
+        return None
+    if args.smoke:
+        print("Aviso: --autosave é ignorado no modo smoke (results_smoke/ não vai para o git).")
+        return None
+    saver = AutoSaver(backup_root=args.backup_dir or os.environ.get("BACKUP_ROOT"))
+    saver.start()
+    return saver

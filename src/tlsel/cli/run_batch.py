@@ -6,7 +6,7 @@ import argparse
 import sys
 
 from tlsel import config as C
-from tlsel.cli.common import add_execution_args, new_parser
+from tlsel.cli.common import add_execution_args, make_saver, new_parser
 from tlsel.planning import build_plan
 from tlsel.runner import execute_run
 from tlsel.selection import run_selection
@@ -24,8 +24,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--scenario", default=None, help="Filtra por cenário.")
     p.add_argument("--technique", default=None, help="Filtra por técnica.")
     p.add_argument("--seed", type=int, default=None, help="Filtra por seed.")
-    p.add_argument("--include-selection", action="store_true",
-                   help="Inclui as medições da seleção automática (só para a pessoa responsável).")
+    sel = p.add_mutually_exclusive_group()
+    sel.add_argument("--include-selection", action="store_true",
+                     help="Inclui as medições da seleção automática (só para a pessoa responsável).")
+    sel.add_argument("--only-selection", action="store_true",
+                     help="Roda só as medições da seleção automática, sem os treinos.")
     p.add_argument("--dry-run", action="store_true",
                    help="Só lista o que seria executado.")
     add_execution_args(p)
@@ -45,13 +48,21 @@ def main(argv: list[str] | None = None) -> int:
     owners = C.load_owners()
     C.owner_techniques(owners, args.owner)  # valida a letra
 
-    kinds = {"train"}
-    if args.include_selection:
-        if C.selection_owner(owners) == args.owner:
+    sel_owner = C.selection_owner(owners)
+    if args.only_selection:
+        if sel_owner != args.owner:
+            print(f"Erro: a seleção é responsabilidade da pessoa {sel_owner}.", file=sys.stderr)
+            return 2
+        kinds = {"selection"}
+    elif args.include_selection:
+        kinds = {"train"}
+        if sel_owner == args.owner:
             kinds.add("selection")
         else:
-            print(f"Aviso: a seleção é responsabilidade da pessoa {C.selection_owner(owners)}; "
+            print(f"Aviso: a seleção é responsabilidade da pessoa {sel_owner}; "
                   f"--include-selection ignorado.")
+    else:
+        kinds = {"train"}
     rows = [r for r in build_plan(cfg, owners, C.results_root(args.smoke))
             if r["owner"] == args.owner and r["kind"] in kinds and _matches(r, args)]
     if args.smoke:
@@ -71,12 +82,13 @@ def main(argv: list[str] | None = None) -> int:
                   f"{r['technique'] or r['variant']}/seed{r['seed']}")
         return 0
 
-    failed, missing_lr = [], set()
+    saver = make_saver(args)
+    missing_lr = set()
     for i, r in enumerate(pending, 1):
         print(f"\n({i}/{len(pending)})")
         common = dict(dataset=r["dataset"], scenario=r["scenario"], seed=int(r["seed"]),
                       smoke=args.smoke, force=args.force, device=args.device,
-                      num_workers=args.num_workers)
+                      num_workers=args.num_workers, saver=saver)
         if r["kind"] == "selection":
             run_selection(cfg, variant=r["variant"], **common)
             continue
@@ -88,7 +100,8 @@ def main(argv: list[str] | None = None) -> int:
         except C.MissingLRError as e:
             print(f"Erro: {e}", file=sys.stderr)
             missing_lr.add(key)
-            failed.append(r)
+    if saver is not None:
+        saver.flush()
 
     if missing_lr:
         print("\nTreinos não rodados por falta de LR (rode a busca de LR antes):", file=sys.stderr)

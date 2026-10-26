@@ -71,9 +71,12 @@ def run_selection(
     cfg: dict, *, dataset: str, scenario: str, seed: int, variant: str,
     smoke: bool = False, force: bool = False, device: str | None = None,
     num_workers: int | None = None, results_root: Path | None = None,
-    data_root: Path | None = None, log: Callable[[str], None] = print,
+    data_root: Path | None = None, saver=None, log: Callable[[str], None] = print,
 ) -> dict:
-    """Roda a seleção de uma variante ("warmup" ou "random_head") e grava o JSON."""
+    """Roda a seleção de uma variante ("warmup" ou "random_head") e grava o JSON.
+
+    Com ``saver`` (um AutoSaver), o JSON é enviado ao GitHub assim que a medição termina.
+    """
     if variant not in VARIANTS:
         raise ValueError(f"Variante desconhecida: '{variant}'. Opções: {', '.join(VARIANTS)}.")
     root = Path(results_root) if results_root else C.results_root(smoke)
@@ -139,4 +142,6 @@ def run_selection(
     validate_selection_record(record)
     atomic_write_json(path, record)
     log(f"[ok] {tag}  ranking={ranking}  escolhida={technique}")
+    if saver is not None:
+        saver.save([path], f"resultados: {tag}")
     return record

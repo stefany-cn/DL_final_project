@@ -100,8 +100,10 @@ class FakeWorld:
         probs = np.exp(logits - logits.max(axis=1, keepdims=True))
         return y_true, y_pred, probs / probs.sum(axis=1, keepdims=True)
 
-    def run_record(self, dataset, scenario, technique, seed, lr, test_metrics) -> dict:
+    def run_record(self, dataset, scenario, technique, seed, lr, test_metrics, lp_lr=None) -> dict:
         tech = get_technique(technique)
+        if tech.two_phase and lp_lr is None:
+            lp_lr = C.lp_lr_grid(self.cfg)[1]
         max_epochs = C.scenario_cfg(self.cfg, dataset, scenario)["max_epochs"]
         patience = self.cfg["training"]["early_stopping_patience"]
         epochs_run = int(self.rng.integers(min(max_epochs, patience + 2), max_epochs + 1))
@@ -113,7 +115,7 @@ class FakeWorld:
             "owner": C.owner_of(self.owners, technique), "dataset": dataset, "scenario": scenario,
             "technique": technique, "trainable_modules": list(tech.trainable_modules),
             "seed": seed, "lr": lr,
-            "lpft_lp_lr": float(self.cfg["lpft"]["lp_lr"]) if tech.two_phase else None,
+            "lpft_lp_lr": float(lp_lr) if tech.two_phase else None,
             "lpft_lp_epochs": self.cfg["lpft"]["lp_epochs"] if tech.two_phase else None,
             "optimizer": "sgd", "batch_size": self.cfg["training"]["batch_size"],
             "max_epochs": max_epochs, "epochs_run": epochs_run, "best_epoch": best_epoch,
@@ -146,11 +148,15 @@ def generate(out: Path, seed: int = 2026, cfg: dict | None = None, owners: dict 
                               world.run_record(dataset, scenario, technique, s, lr, metrics))
         elif r["kind"] == "lr_search":
             technique, lr = r["technique"], float(r["lr_value"])
-            grid = C.lr_grid(cfg, technique)
+            stage = "lp_lr" if r["variant"] == "lp_lr" else "lr"
+            grid = C.lp_lr_grid(cfg) if stage == "lp_lr" else C.lr_grid(cfg, technique)
             penalty = [0.05, 0.0, 0.08][grid.index(lr)]
             f1 = float(np.clip(world.target_f1(dataset, scenario, technique, s) - penalty, 0.01, 1))
-            record = world.run_record(dataset, scenario, technique, s, lr, {"acc": f1 + 0.01, "f1_macro": f1})
-            atomic_write_json(lr_search_json_path(out, dataset, technique, lr), record)
+            record = world.run_record(dataset, scenario, technique, s, lr,
+                                      {"acc": f1 + 0.01, "f1_macro": f1},
+                                      lp_lr=lr if stage == "lp_lr" else None)
+            record["lr_search_stage"] = stage
+            atomic_write_json(lr_search_json_path(out, dataset, technique, lr, stage=stage), record)
         else:
             variant = r["variant"]
             sigma, scale = (0.25, 0.01) if variant == "warmup" else (0.45, 0.025)

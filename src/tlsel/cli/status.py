@@ -51,7 +51,10 @@ def main(argv: list[str] | None = None) -> int:
         limit = len(pending) if args.max_list < 0 else args.max_list
         for r in pending[:limit]:
             what = r["technique"] or r["variant"]
-            extra = f" lr={r['lr_value']:g}" if r["kind"] == "lr_search" else ""
+            extra = ""
+            if r["kind"] == "lr_search":
+                name = "lp_lr" if r["variant"] == "lp_lr" else "lr"
+                extra = f" {name}={r['lr_value']:g}"
             print(f"    pendente: {r['kind']:9s} {r['dataset']}/{r['scenario']}/{what}/seed{r['seed']}{extra}")
         if len(pending) > limit:
             print(f"    ... e mais {len(pending) - limit} pendentes (use --max-list -1 para ver todas).")

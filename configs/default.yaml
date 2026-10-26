@@ -29,7 +29,8 @@ training:                       # Fase 0
 
 lpft:                           # Fase 0
   lp_epochs: 10                 # épocas da fase 1 (só a cabeça), sem early stopping
-  lp_lr: 1.0e-2                 # learning rate da fase 1
+  # O learning rate da fase 1 (lp_lr) não fica aqui: ele é escolhido por dataset na busca
+  # de LR e gravado em configs/lr/lpft.yaml, junto com o LR da fase 2.
 
 selection:                      # Fase 0
   stages: [layer1, layer2, layer3, layer4]
@@ -49,7 +50,9 @@ lr_search:                      # Fase 0
     flowers102: k5
     bloodmnist: frac10
     fake: tiny
-  # Grade de valores por técnica. No lpft, a grade é do LR da fase 2.
+  # Grade de valores por técnica. O lpft é buscado em duas etapas por dataset: primeiro o
+  # lp_lr (fase 1, com a grade do lp e lpft.lp_epochs fixo), depois, com esse lp_lr, o LR
+  # da fase 2 (com a grade padrão).
   grids:
     lp: [1.0e-3, 1.0e-2, 1.0e-1]
     default: [1.0e-4, 1.0e-3, 1.0e-2]
@@ -58,11 +61,12 @@ smoke:
   max_epochs: 1                 # no máximo 1 época por fase
   max_batches: 2                # batches por época (treino e avaliação)
   num_workers: 0
-  # LR usado só no modo smoke quando configs/lr/<tecnica>.yaml não existe.
+  # LR (e lp_lr do lpft) usado só no modo smoke quando configs/lr/<tecnica>.yaml não existe.
   default_lr: 1.0e-3
   selection_warmup_epochs: 1
   selection_n_batches: 2
-  lr_search_technique: lp       # técnica usada na busca de LR curta do `make smoke`
+  # Técnicas da busca de LR curta do `make smoke` (o lpft testa as duas etapas).
+  lr_search_techniques: [lp, lpft]
   # Cenário usado pelo `make smoke-real` em cada dataset real.
   real_scenarios:
     flowers102: k5
