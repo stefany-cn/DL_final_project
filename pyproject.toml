@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tlsel"
+version = "0.1.0"
+description = "Comparação de técnicas de transfer learning e seleção automática de blocos da ResNet-18."
+readme = "README.md"
+requires-python = ">=3.10"
+# As dependências ficam em requirements.txt e requirements-colab.txt, para que
+# `pip install -e .` nunca reinstale o torch do Colab.
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# "." permite importar o pacote `analysis` a partir da raiz do repositório.
+pythonpath = [".", "src"]

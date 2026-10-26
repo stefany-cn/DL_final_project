@@ -1,0 +1,28 @@
+# Dados baixados (DATA_ROOT padrão)
+data/
+
+# Resultados que nunca devem ir para o git
+results_fake/
+results_smoke/
+checkpoints/
+*.pt
+*.pth
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Ambientes
+.venv/
+venv/
+.env
+
+# Sistema
+.DS_Store
+Thumbs.db

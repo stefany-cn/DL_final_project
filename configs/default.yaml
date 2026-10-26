@@ -1,0 +1,116 @@
+# Configuração padrão do projeto.
+# Todo hiperparâmetro usado no código vem deste arquivo. Os valores marcados com
+# "Fase 0" são padrões sugeridos que o grupo ainda pode alterar (registre no DECISOES.md).
+
+normalization:
+  # Média e desvio padrão do ImageNet, usados em todas as técnicas (inclusive no treino do zero).
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+
+transforms:                     # Fase 0
+  image_size: 224
+  resize_size: 256              # validação e teste: Resize(256) + CenterCrop(224)
+  train_crop_scale: [0.8, 1.0]  # treino: RandomResizedCrop(224, scale=(0.8, 1.0))
+  horizontal_flip: true
+
+model:
+  arch: resnet18
+  pretrained_weights: IMAGENET1K_V1
+
+training:                       # Fase 0
+  optimizer: sgd
+  momentum: 0.9
+  weight_decay: 1.0e-4
+  scheduler: cosine             # cosine annealing até o número máximo de épocas
+  batch_size: 64
+  early_stopping_patience: 8    # monitorando o F1 macro na validação
+  mixed_precision: true         # só tem efeito em GPU
+  num_workers: 2
+
+lpft:                           # Fase 0
+  lp_epochs: 10                 # épocas da fase 1 (só a cabeça), sem early stopping
+  lp_lr: 1.0e-2                 # learning rate da fase 1
+
+selection:                      # Fase 0
+  stages: [layer1, layer2, layer3, layer4]
+  n_select: 2
+  variants: [warmup, random_head]
+  warmup_epochs: 3
+  warmup_lr: 1.0e-2
+  n_batches: 10
+  # false: os batches da medição usam as transformações de validação (sem aleatoriedade).
+  # true: usam as mesmas transformações do treino.
+  augment: false
+
+lr_search:                      # Fase 0
+  seed: 0
+  # Cenário com menos dados de cada dataset, onde a busca é feita.
+  scenario:
+    flowers102: k5
+    bloodmnist: frac10
+    fake: tiny
+  # Grade de valores por técnica. No lpft, a grade é do LR da fase 2.
+  grids:
+    lp: [1.0e-3, 1.0e-2, 1.0e-1]
+    default: [1.0e-4, 1.0e-3, 1.0e-2]
+
+smoke:
+  max_epochs: 1                 # no máximo 1 época por fase
+  max_batches: 2                # batches por época (treino e avaliação)
+  num_workers: 0
+  # LR usado só no modo smoke quando configs/lr/<tecnica>.yaml não existe.
+  default_lr: 1.0e-3
+  selection_warmup_epochs: 1
+  selection_n_batches: 2
+  lr_search_technique: lp       # técnica usada na busca de LR curta do `make smoke`
+  # Cenário usado pelo `make smoke-real` em cada dataset real.
+  real_scenarios:
+    flowers102: k5
+    bloodmnist: frac10
+
+datasets:
+  flowers102:
+    num_classes: 102
+    # Junta treino e validação oficiais (20 por classe) e reparte por classe com a seed.
+    sampling: pool_per_class
+    pool_train_per_class: 10    # 10 para treino e o restante (10) para validação
+    scenarios:
+      k5:
+        train_per_class: 5
+        max_epochs: 50
+        seeds: [0, 1, 2, 3, 4]
+      k10:
+        train_per_class: 10
+        max_epochs: 50
+        seeds: [0, 1, 2, 3, 4]
+
+  bloodmnist:
+    num_classes: 8
+    image_size: 224             # resolução baixada do MedMNIST
+    # Amostra estratificada do treino oficial; validação e teste oficiais fixos.
+    sampling: fraction
+    scenarios:
+      frac10:
+        fraction: 0.1
+        max_epochs: 30
+        seeds: [0, 1, 2, 3, 4]
+      frac100:
+        fraction: 1.0
+        max_epochs: 15
+        seeds: [0, 1, 2]
+
+  fake:
+    # Dataset sintético para testes automáticos e smoke test, sem download.
+    num_classes: 4
+    image_size: 224
+    n_train: 48
+    n_val: 16
+    n_test: 16
+    in_plan: false              # não entra no plano de experimentos
+    use_pretrained_weights: false  # evita baixar os pesos do ImageNet nos testes
+    sampling: fraction
+    scenarios:
+      tiny:
+        fraction: 0.5
+        max_epochs: 2
+        seeds: [0, 1]

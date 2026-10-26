@@ -1,0 +1,18 @@
+# Quem roda o quê. Os scripts de lote (run_batch, lr_search --owner, plan, status)
+# leem este arquivo; o mapeamento não deve ser repetido no código.
+owners:
+  A:
+    techniques: [scratch, lp, stages_34]
+    # Outras responsabilidades: notebook de verificação dos dados; checklist de reprodutibilidade.
+  B:
+    techniques: [ft, lpft]
+    # Outras responsabilidades: baseline inicial no BloodMNIST frac100 comparado ao MedMNIST.
+  C:
+    techniques: [stages_12, stages_23]
+    # Outras responsabilidades: análise de erros; interpretação da P2/H3.
+  D:
+    techniques: [stages_13, stages_14, stages_24]
+    # Outras responsabilidades: agregação, estatística e gráficos; plano de experimentos.
+
+# Pessoa responsável pelas medições da seleção automática (variantes warmup e random_head).
+selection_owner: C
