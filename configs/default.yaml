@@ -2,20 +2,42 @@
 # Todo hiperparâmetro usado no código vem deste arquivo. Os valores marcados com
 # "Fase 0" são padrões sugeridos que o grupo ainda pode alterar (registre no DECISOES.md).
 
+# ==============================================================================
+# 1. PRÉ-PROCESSAMENTO: NORMALIZAÇÃO E TRANSFORMAÇÕES
+# Objetivo: Garantir que todas as técnicas recebam imagens na mesma escala
+# e aplicar data augmentation durante o treino.
+# ==============================================================================
+
 normalization:
-  # Média e desvio padrão do ImageNet, usados em todas as técnicas (inclusive no treino do zero).
+  # Objetivo: Normalizar os canais RGB usando média e desvio padrão do ImageNet.
+  # Aplicado em todas as técnicas (inclusive no treino do zero) para comparação justa.
   mean: [0.485, 0.456, 0.406]
   std: [0.229, 0.224, 0.225]
 
 transforms:                     # Fase 0
+  # Objetivo: Padronizar dimensões e augmentations.
+  # Validação e teste usam Resize(256) + CenterCrop(224) determinístico.
+  # Treino usa RandomResizedCrop (80-100%) e espelhamento horizontal aleatório.
   image_size: 224
   resize_size: 256              # validação e teste: Resize(256) + CenterCrop(224)
   train_crop_scale: [0.8, 1.0]  # treino: RandomResizedCrop(224, scale=(0.8, 1.0))
   horizontal_flip: true
 
+# ==============================================================================
+# 2. MODELO E PESOS INICIAIS
+# Objetivo: Definir a arquitetura da rede (ResNet-18) e os pesos pré-treinados
+# no ImageNet usados como ponto de partida no transfer learning.
+# ==============================================================================
+
 model:
   arch: resnet18
   pretrained_weights: IMAGENET1K_V1
+
+# ==============================================================================
+# 3. PROTOCOLO DE TREINO E OTIMIZAÇÃO (Fase 0)
+# Objetivo: Padronizar o otimizador (SGD com Momentum), decaimento de LR (Cosine),
+# tamanho do lote, critério de parada (Early Stopping por F1 macro) e precisão mista.
+# ==============================================================================
 
 training:                       # Fase 0
   optimizer: sgd
@@ -24,24 +46,43 @@ training:                       # Fase 0
   scheduler: cosine             # cosine annealing até o número máximo de épocas
   batch_size: 64
   early_stopping_patience: 8    # monitorando o F1 macro na validação
-  mixed_precision: true         # só tem efeito em GPU
+  mixed_precision: true         # só tem efeito em GPU (acelera treino e reduz memória)
   num_workers: 2
+
+# ==============================================================================
+# 4. LP-FT: LINEAR PROBING + FINE-TUNING (Fase 0 - Kumar et al., 2022)
+# Objetivo: Configurar a Fase 1 do LP-FT (treinar apenas a camada linear de
+# classificação 'fc' por épocas fixas sem early stopping antes da Fase 2).
+# ==============================================================================
 
 lpft:                           # Fase 0
   lp_epochs: 10                 # épocas da fase 1 (só a cabeça), sem early stopping
   # O learning rate da fase 1 (lp_lr) não fica aqui: ele é escolhido por dataset na busca
   # de LR e gravado em configs/lr/lpft.yaml, junto com o LR da fase 2.
 
+# ==============================================================================
+# 5. SELEÇÃO AUTOMÁTICA DE CAMADAS (Fase 0 - Proposta Central)
+# Objetivo: Escolher automaticamente 2 dos 4 estágios residuais da ResNet-18
+# com base na norma relativa do gradiente (||grad W|| / ||W||) em poucos batches.
+# ==============================================================================
+
 selection:                      # Fase 0
   stages: [layer1, layer2, layer3, layer4]
-  n_select: 2
+  n_select: 2                   # seleciona os 2 estágios de maior score de gradiente
   variants: [warmup, random_head]
+  # warmup: aquece a cabeça (fc) por 3 épocas antes de medir o gradiente.
+  # random_head: mede com a cabeça recém-inicializada (ablação metodológica).
   warmup_epochs: 3
   warmup_lr: 1.0e-2
-  n_batches: 10
-  # false: os batches da medição usam as transformações de validação (sem aleatoriedade).
-  # true: usam as mesmas transformações do treino.
+  n_batches: 10                 # número de batches para calcular a média do gradiente
+  # augment: false -> batches da medição usam transformações de validação (sem ruído).
   augment: false
+
+# ==============================================================================
+# 6. BUSCA DE TAXA DE APRENDIZADO (LR SEARCH - Fase 0)
+# Objetivo: Testar grades de learning rate na seed 0 do cenário com menos dados
+# de cada dataset para definir o melhor LR com baixo custo computacional.
+# ==============================================================================
 
 lr_search:                      # Fase 0
   seed: 0
@@ -54,8 +95,14 @@ lr_search:                      # Fase 0
   # lp_lr (fase 1, com a grade do lp e lpft.lp_epochs fixo), depois, com esse lp_lr, o LR
   # da fase 2 (com a grade padrão).
   grids:
-    lp: [1.0e-3, 1.0e-2, 1.0e-1]
-    default: [1.0e-4, 1.0e-3, 1.0e-2]
+    lp: [1.0e-3, 1.0e-2, 1.0e-1]      # grade maior para linear probing (apenas fc)
+    default: [1.0e-4, 1.0e-3, 1.0e-2]  # grade padrão (scratch, ft, stages_*)
+
+# ==============================================================================
+# 7. MODO TESTE RÁPIDO (SMOKE TEST)
+# Objetivo: Configuração ultracurta (1 época, 2 batches) usada por `make smoke`
+# para validar o pipeline e scripts em segundos sem consumir recursos ou baixar dados.
+# ==============================================================================
 
 smoke:
   max_epochs: 1                 # no máximo 1 época por fase
@@ -72,45 +119,53 @@ smoke:
     flowers102: k5
     bloodmnist: frac10
 
+# ==============================================================================
+# 8. DATASETS, CENÁRIOS E PARTICIONAMENTO
+# Objetivo: Configurar os datasets reais do estudo (Flowers102 e BloodMNIST)
+# e o dataset sintético de testes (Fake), definindo classes, seeds e épocas máximas.
+# ==============================================================================
+
 datasets:
+  # Flowers102: 102 classes, domínio próximo ao ImageNet.
+  # Treino e validação oficiais são juntados e repartidos por classe a cada seed.
   flowers102:
     num_classes: 102
-    # Junta treino e validação oficiais (20 por classe) e reparte por classe com a seed.
     sampling: pool_per_class
     pool_train_per_class: 10    # 10 para treino e o restante (10) para validação
     scenarios:
-      k5:
+      k5:                       # 5 exemplos de treino por classe (510 imagens total)
         train_per_class: 5
         max_epochs: 50
         seeds: [0, 1, 2, 3, 4]
-      k10:
+      k10:                      # 10 exemplos de treino por classe (1.020 imagens total)
         train_per_class: 10
         max_epochs: 50
         seeds: [0, 1, 2, 3, 4]
 
+  # BloodMNIST: 8 classes de células sanguíneas, domínio distante do ImageNet.
+  # Amostragem estratificada sobre o treino oficial; validação e teste fixos.
   bloodmnist:
     num_classes: 8
-    image_size: 224             # resolução baixada do MedMNIST
-    # Amostra estratificada do treino oficial; validação e teste oficiais fixos.
+    image_size: 224             # resolução baixada do MedMNIST (224x224 nativa)
     sampling: fraction
     scenarios:
-      frac10:
+      frac10:                   # 10% do treino oficial estratificado (~1.196 imagens)
         fraction: 0.1
         max_epochs: 30
         seeds: [0, 1, 2, 3, 4]
-      frac100:
+      frac100:                  # 100% do treino oficial (11.959 imagens)
         fraction: 1.0
         max_epochs: 15
         seeds: [0, 1, 2]
 
+  # Fake: dataset sintético em memória para testes automatizados (pytest e make smoke).
   fake:
-    # Dataset sintético para testes automáticos e smoke test, sem download.
     num_classes: 4
     image_size: 224
     n_train: 48
     n_val: 16
     n_test: 16
-    in_plan: false              # não entra no plano de experimentos
+    in_plan: false              # não entra no plano de experimentos oficial
     use_pretrained_weights: false  # evita baixar os pesos do ImageNet nos testes
     sampling: fraction
     scenarios:
