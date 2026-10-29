@@ -1,6 +1,6 @@
 # Guia da Pessoa C
 
-Guia individual da **Pessoa C** (seleção automática): só o que você precisa, na ordem. Leia as seções 1 a 4 uma vez, siga a seção 5 e use as seções 6 a 9 quando precisar.
+Guia individual da **Pessoa C** (seleção automática): só o que você precisa, na ordem. Leia as seções 1 a 4 uma vez, siga a seção 5 e use as seções 6 a 10 quando precisar. Se tiver placa de vídeo NVIDIA, a seção 7 mostra como rodar no seu computador em vez do Colab.
 
 Sumário:
 
@@ -10,9 +10,10 @@ Sumário:
 - [4. Fase 0 (todos juntos, até 29/10)](#4-fase-0-todos-juntos-até-2910)
 - [5. Seus passos (Pessoa C: seleção automática)](#5-seus-passos-pessoa-c-seleção-automática)
 - [6. Rotina de cada sessão no Colab](#6-rotina-de-cada-sessão-no-colab)
-- [7. Problemas comuns](#7-problemas-comuns)
-- [8. Seu checklist](#8-seu-checklist)
-- [9. Glossário](#9-glossário)
+- [7. Rodar localmente na sua GPU (opcional)](#7-rodar-localmente-na-sua-gpu-opcional)
+- [8. Problemas comuns](#8-problemas-comuns)
+- [9. Seu checklist](#9-seu-checklist)
+- [10. Glossário](#10-glossário)
 
 ### Calendário
 
@@ -58,8 +59,8 @@ pode ser ignorado. Os comandos deste guia já usam esses arquivos por você.
 
 **Onde rodar os comandos.** Quase tudo roda em uma **célula do Colab**. Para criar uma célula
 nova, clique em "+ Código", cole o comando e aperte Shift+Enter. Nas células do Colab, os
-comandos começam com `!`. Se você tiver o repositório instalado no seu computador (veja o
-README), pode rodar os mesmos comandos no **terminal do computador**, sem o `!`.
+comandos começam com `!`. Se você tiver uma placa de vídeo NVIDIA, pode rodar os mesmos
+comandos no **terminal do computador**, sem o `!` (veja a seção "Rodar localmente na sua GPU").
 
 **Termos técnicos.** Palavras como commit, push, seed, learning rate e F1 macro estão
 explicadas no Glossário, no fim deste guia.
@@ -442,7 +443,130 @@ de novo ao fim da próxima execução. Se a sessão cair antes disso, na próxim
 
 ---
 
-## 7. Problemas comuns
+## 7. Rodar localmente na sua GPU (opcional)
+
+Se você tem um computador com **placa de vídeo NVIDIA**, pode rodar os seus experimentos nele
+em vez do Colab. Os resultados são os mesmos arquivos, enviados ao mesmo repositório. Pode
+até alternar: um dia no Colab, outro no computador, porque o que já terminou é sempre pulado.
+Sem placa NVIDIA (por exemplo, em um Mac), use o Colab.
+
+Os comandos abaixo são para o **PowerShell do Windows** e rodam no **terminal do computador**,
+dentro da pasta do repositório. No Linux, troque `C:\venvs\dl\Scripts\Activate.ps1` por
+`source ~/venvs/dl/bin/activate`, os caminhos `C:\...` por pastas da sua casa (por exemplo,
+`~/dl-data`) e `$env:NOME = "valor"` por `export NOME=valor`.
+
+### Passo L.1. Clonar o repositório (uma vez só)
+
+- **O que fazer:** baixar o repositório para o seu computador.
+- **Onde:** terminal do computador, numa pasta **fora do OneDrive, Google Drive ou Dropbox** (eles tentam sincronizar milhares de arquivos e atrapalham o git).
+- **Como:** instale o Git (https://git-scm.com) se ainda não tiver e rode:
+  ```powershell
+  git clone https://github.com/stefany-cn/DL_final_project.git C:\projetos\DL_final_project
+  cd C:\projetos\DL_final_project
+  git config user.name "Seu Nome"
+  git config user.email "seu-email@exemplo.com"
+  ```
+- **Como saber se deu certo:** a pasta `C:\projetos\DL_final_project` tem `configs`, `notebooks`, `src` etc.
+- **Se der errado:** o Git abre uma janela pedindo login no GitHub: entre com a sua conta (a mesma que aceitou o convite). Se aparecer `Repository not found`, o convite do Passo P.1 ainda não foi aceito.
+
+### Passo L.2. Descobrir qual versão do PyTorch instalar (uma vez só)
+
+- **O que fazer:** ver qual versão de CUDA o driver da sua placa aceita.
+- **Onde:** terminal do computador.
+- **Como:**
+  ```powershell
+  nvidia-smi
+  ```
+- **Como saber se deu certo:** aparece uma tabela com o nome da placa e, no canto superior direito, `CUDA Version: XX.X`. Use essa versão para escolher o endereço do PyTorch no Passo L.3:
+
+  | `CUDA Version` no `nvidia-smi` | Endereço (`--index-url`) |
+  |---|---|
+  | 13.0 ou maior | `https://download.pytorch.org/whl/cu130` |
+  | 12.8 ou 12.9 | `https://download.pytorch.org/whl/cu128` |
+  | 12.6 ou 12.7 | `https://download.pytorch.org/whl/cu126` |
+
+  Placas da série RTX 50 (por exemplo, RTX 5070 Ti) precisam de `cu128` ou `cu130`.
+- **Se der errado:** `nvidia-smi` não é reconhecido: o driver da NVIDIA não está instalado (baixe em https://www.nvidia.com/drivers) ou a placa não é NVIDIA. Se a `CUDA Version` for menor que 12.6, atualize o driver.
+
+### Passo L.3. Criar o ambiente Python com PyTorch para GPU (uma vez só)
+
+- **O que fazer:** criar um ambiente Python separado, com o PyTorch que usa a placa.
+- **Onde:** terminal do computador, dentro de `C:\projetos\DL_final_project`. O ambiente fica em `C:\venvs\dl`, **fora** de pastas sincronizadas.
+- **Como:** é preciso ter o Python 3.10 ou mais novo (https://www.python.org). Rode, trocando o endereço do PyTorch pelo do Passo L.2:
+  ```powershell
+  python -m venv C:\venvs\dl
+  C:\venvs\dl\Scripts\Activate.ps1
+  python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+  python -m pip install -r requirements.txt
+  python -m pip install -e .
+  python -m pip install ipykernel
+  python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+  ```
+- **Como saber se deu certo:** a última linha mostra a versão com `+cu...`, depois `True` e o nome da sua placa (por exemplo, `2.14.1+cu130 True NVIDIA GeForce RTX 5070 Ti`).
+- **Se der errado:**
+  - `Activate.ps1 não pode ser carregado porque a execução de scripts foi desabilitada`: rode uma vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, confirme e tente de novo.
+  - Aparece `False` ou `+cpu`: o PyTorch de CPU foi instalado. Rode `python -m pip uninstall -y torch torchvision` e repita a linha do `--index-url`.
+  - Aparece `no kernel image is available for execution on the device`: o PyTorch é antigo demais para a placa. Use o endereço `cu128` ou `cu130`.
+
+### Passo L.4. Abrir o terminal de cada sessão
+
+- **O que fazer:** ativar o ambiente e dizer onde ficam os dados e o backup.
+- **Onde:** terminal do computador, dentro de `C:\projetos\DL_final_project`.
+- **Como:** faça isto **sempre** que abrir um terminal novo:
+  ```powershell
+  C:\venvs\dl\Scripts\Activate.ps1
+  $env:DATA_ROOT = "C:\dl-data"
+  $env:BACKUP_ROOT = "C:\dl-backup"
+  git pull --rebase --autostash
+  ```
+  `DATA_ROOT` é onde os datasets são baixados (alguns GB; fora de pastas sincronizadas). `BACKUP_ROOT` é a pasta de cópia de segurança do envio automático. Para não precisar repetir as duas variáveis, grave-as uma vez com `setx DATA_ROOT C:\dl-data` e `setx BACKUP_ROOT C:\dl-backup` e abra um terminal novo.
+- **Como saber se deu certo:** o começo da linha do terminal mostra `(dl)` e o `git pull` termina sem erro (`Already up to date.` ou a lista do que chegou).
+- **Se der errado:** se o `git pull` pedir login, entre com a sua conta do GitHub na janela que abrir.
+
+### Passo L.5. Testar a instalação (uma vez só, e na Fase 0)
+
+- **O que fazer:** rodar os testes automáticos e o smoke test sintético. O `make` costuma não existir no Windows, então use os comandos Python equivalentes.
+- **Onde:** terminal do computador, depois do Passo L.4.
+- **Como:**
+  ```powershell
+  python -m pytest
+  python -m tlsel.cli.smoke --device cpu
+  python -m tlsel.cli.run_batch --owner C --smoke
+  ```
+  A última linha é o smoke com os dados reais: na primeira vez, ela baixa os datasets para `C:\dl-data` e os pesos do ImageNet.
+- **Como saber se deu certo:** `67 passed`; depois `Smoke concluído em ...s; 21 arquivos JSON verificados`; e, no smoke real, linhas `[ok] ...` e `Lote concluído.`
+- **Se der errado:** erro de download: rode de novo. Copie qualquer `failed` e mande no grupo.
+
+### Passo L.6. Rodar os seus experimentos
+
+- **O que fazer:** usar os mesmos comandos das células do Colab, sem o `!` e com `--autosave`.
+- **Onde:** terminal do computador, depois do Passo L.4.
+- **Como:** os comandos da sua parte estão na tabela "Seus comandos no computador", logo abaixo. Com `--autosave`, cada resultado é enviado ao GitHub assim que termina, com o login do Git do seu computador (não é preciso token). Diferenças em relação ao Colab:
+  - Não há desconexão: pode rodar o lote inteiro de uma vez, sem `--dataset`.
+  - **Desative a suspensão do computador** durante os treinos (Configurações > Sistema > Energia). Se ele suspender, o treino em andamento recomeça do zero (os concluídos continuam salvos).
+  - Notebooks (`00_data_check.ipynb`, `01_analysis.ipynb`): abra no VS Code, escolha o kernel `C:\venvs\dl` e rode tudo. Fora do Colab, a célula "Preparação" só ajusta a pasta de trabalho.
+  - Não existe "célula 10": se gerar arquivos à mão (figuras, tabelas, `pip freeze`), envie-os com `git add`, `git commit` e `git push` (veja a tabela).
+- **Como saber se deu certo:** as mesmas mensagens do Colab: `[ok] ...`, `[git] enviado ao GitHub.` e `Lote concluído.`
+- **Se der errado:**
+  - Ficou muito lento ou a memória (RAM) acabou no BloodMNIST: no Windows, cada worker do carregamento de dados recebe uma cópia do dataset inteiro. Acrescente `--num-workers 0` ao comando. Isso só muda a sequência aleatória do augmentation; avise o grupo e registre no `DECISOES.md`.
+  - `[git] AVISO: não foi possível enviar ao GitHub`: confira a internet e o login do Git (rode `git push` sozinho para ver o erro). A cópia fica em `C:\dl-backup` e é enviada na próxima execução com `--autosave`.
+  - Outros erros: veja a seção Problemas comuns (os conselhos sobre o Colab valem para o terminal sem o `!`).
+
+### Seus comandos no computador
+
+| Passo do guia | Comando no terminal do computador |
+|---|---|
+| C.5 Conferir a seleção | `python -m tlsel.cli.select --dataset bloodmnist --scenario frac10 --seed 0 --variant warmup --autosave` e depois `type results\selection\bloodmnist\frac10\warmup\seed0.json` (no Linux, `cat`) |
+| C.7 Busca de learning rate | `python -m tlsel.cli.lr_search --owner C --autosave` |
+| C.8 Só a seleção | `python -m tlsel.cli.run_batch --owner C --only-selection --autosave` |
+| C.8 Seleção e treinos | `python -m tlsel.cli.run_batch --owner C --include-selection --autosave` |
+| C.10 Análise de erros | `python -m analysis.errors --results-root results --out figures`, depois `git add figures/ results/tables/`, `git commit -m "análise de erros"` e `git push` |
+| Versões das bibliotecas (para o `REPRODUCIBILITY.md`) | `python -m pip freeze > experiments/pip_freeze_C.txt`, depois `git add experiments/pip_freeze_C.txt`, `git commit -m "versões: pessoa C"` e `git push` |
+| Progresso | `python -m tlsel.cli.status --owner C` |
+
+---
+
+## 8. Problemas comuns
 
 ### O Colab desconectou
 
@@ -492,7 +616,7 @@ No `lpft`, ela pode falar em `lp_lr (LR da fase 1)`.
 
 ---
 
-## 8. Seu checklist
+## 9. Seu checklist
 
 - **M2 (01/11 a 03/11):**
   - [ ] Seção "Questão e objetivo" no documento do grupo (01/11)
@@ -509,7 +633,7 @@ No `lpft`, ela pode falar em `lp_lr (LR da fase 1)`.
 
 ---
 
-## 9. Glossário
+## 10. Glossário
 
 - **Repositório:** a pasta do projeto guardada no GitHub, com todo o histórico de mudanças.
 - **Commit:** um "ponto de salvamento" no histórico do repositório, com uma mensagem dizendo o que mudou.
