@@ -96,7 +96,8 @@ lr_search:                      # Fase 0
   # da fase 2 (com a grade padrão).
   grids:
     lp: [1.0e-3, 1.0e-2, 1.0e-1]      # grade maior para linear probing (apenas fc)
-    default: [1.0e-4, 1.0e-3, 1.0e-2]  # grade padrão (scratch, ft, stages_*)
+    scratch: [1.0e-3, 1.0e-2, 1.0e-1]   # treino do zero costuma precisar de LR maior - artigo da ResNet usa 0.1
+    default: [1.0e-4, 1.0e-3, 1.0e-2]  # grade padrão (ft, stages_*)
 
 # ==============================================================================
 # 7. MODO TESTE RÁPIDO (SMOKE TEST)
