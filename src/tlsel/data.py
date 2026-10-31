@@ -3,7 +3,7 @@
 As funções de amostragem (``per_class_split_indices`` e ``stratified_fraction_indices``)
 trabalham apenas com vetores de rótulos, para poderem ser testadas sem download.
 """
-
+import sys 
 from __future__ import annotations
 
 import json
@@ -275,10 +275,14 @@ def make_loader(
     dataset: Dataset, batch_size: int, shuffle: bool, seed: int,
     num_workers: int = 0, pin_memory: bool = False,
 ) -> DataLoader:
+    
     return DataLoader(
         dataset, batch_size=batch_size, shuffle=shuffle, num_workers=num_workers,
         pin_memory=pin_memory, worker_init_fn=seed_worker, generator=make_generator(seed),
+        # No Windows, recriar workers a cada época é caro (spawn); no Linux/Colab nada muda.
+        persistent_workers=num_workers > 0 and sys.platform == "win32",
     )
+
 
 
 def build_loaders(
