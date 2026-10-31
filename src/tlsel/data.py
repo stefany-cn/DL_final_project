@@ -3,13 +3,13 @@
 As funções de amostragem (``per_class_split_indices`` e ``stratified_fraction_indices``)
 trabalham apenas com vetores de rótulos, para poderem ser testadas sem download.
 """
-import sys 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass
 from pathlib import Path
 
+import sys 
 import numpy as np
 import torch
 from PIL import Image
