@@ -252,7 +252,7 @@ dados sintéticos e sem download.
   | `training` | SGD, momentum 0,9, weight decay 1e-4, cosine, batch 64, paciência 8, precisão mista, 2 workers |
   | `lpft` | `lp_epochs: 10` (o learning rate da fase 1, `lp_lr`, é escolhido na busca de LR) |
   | `selection` | `warmup_epochs: 3`, `warmup_lr: 1.0e-2`, `n_batches: 10`, `augment: false` |
-  | `lr_search` | `lp`: [1e-3, 1e-2, 1e-1]; demais: [1e-4, 1e-3, 1e-2]; no `lpft`, duas etapas: o `lp_lr` com a grade do `lp` e depois o LR da fase 2 com a grade padrão |
+  | `lr_search` | `lp` e `scratch`: [1e-3, 1e-2, 1e-1]; demais: [1e-4, 1e-3, 1e-2]; no `lpft`, duas etapas: o `lp_lr` com a grade do `lp` e depois o LR da fase 2 com a grade padrão |
   | `datasets` | `max_epochs`: k5 e k10 = 50, frac10 = 30, frac100 = 15; seeds 0 a 4 (0 a 2 no frac100) |
 
   Decidam também as linhas "A confirmar na Fase 0" do `DECISOES.md`. Uma pede atenção: no `lpft`, as épocas da fase 1 são somadas ao máximo de épocas da fase 2.
@@ -521,7 +521,7 @@ dentro da pasta do repositório. No Linux, troque `C:\venvs\dl\Scripts\Activate.
   $env:BACKUP_ROOT = "C:\dl-backup"
   git pull --rebase --autostash
   ```
-  `DATA_ROOT` é onde os datasets são baixados (alguns GB; fora de pastas sincronizadas). `BACKUP_ROOT` é a pasta de cópia de segurança do envio automático. Para não precisar repetir as duas variáveis, grave-as uma vez com `setx DATA_ROOT C:\dl-data` e `setx BACKUP_ROOT C:\dl-backup` e abra um terminal novo.
+  `DATA_ROOT` é onde os datasets são baixados (alguns GB; fora de pastas sincronizadas). `BACKUP_ROOT` é a pasta de cópia de segurança do envio automático. Para não precisar repetir as duas variáveis, grave-as uma vez com `setx DATA_ROOT C:\dl-data` e `setx BACKUP_ROOT C:\dl-backup` e abra um terminal novo. Gravar com `setx` é também o que faz os notebooks no VS Code acharem os dados (veja o Passo L.6).
 - **Como saber se deu certo:** o começo da linha do terminal mostra `(dl)` e o `git pull` termina sem erro (`Already up to date.` ou a lista do que chegou).
 - **Se der errado:** se o `git pull` pedir login, entre com a sua conta do GitHub na janela que abrir.
 
@@ -546,11 +546,13 @@ dentro da pasta do repositório. No Linux, troque `C:\venvs\dl\Scripts\Activate.
 - **Como:** os comandos da sua parte estão na tabela "Seus comandos no computador", logo abaixo. Com `--autosave`, cada resultado é enviado ao GitHub assim que termina, com o login do Git do seu computador (não é preciso token). Diferenças em relação ao Colab:
   - Não há desconexão: pode rodar o lote inteiro de uma vez, sem `--dataset`.
   - **Desative a suspensão do computador** durante os treinos (Configurações > Sistema > Energia). Se ele suspender, o treino em andamento recomeça do zero (os concluídos continuam salvos).
-  - Notebooks (`00_data_check.ipynb`, `01_analysis.ipynb`): abra no VS Code, escolha o kernel `C:\venvs\dl` e rode tudo. Fora do Colab, a célula "Preparação" só ajusta a pasta de trabalho.
+  - **Mais workers no Windows:** o código mantém os workers abertos entre as épocas no Windows (`persistent_workers`, veja o `DECISOES.md` de 2026-10-31). Para usar mais a GPU, acrescente `--num-workers 6` no Flowers102 e `--num-workers 3` no BloodMNIST (cada worker recebe uma cópia do dataset). Não mude o `num_workers` do `configs/default.yaml`: isso mudaria o Colab de todos.
+  - Notebooks (`00_data_check.ipynb`, `01_analysis.ipynb`): grave antes as variáveis com `setx` (Passo L.4) e **feche e abra o VS Code de novo** (o "Reload Window" não basta). No notebook, **Select Kernel** > **Python Environments...** > **Enter interpreter path...** > `C:\venvs\dl\Scripts\python.exe` e rode tudo. Fora do Colab, a célula "Preparação" só ajusta a pasta de trabalho. Confira se a célula seguinte mostra `DATA_ROOT = C:\dl-data`; se mostrar a pasta do repositório, pare, senão os datasets são baixados de novo. Depois de usar, descarte as saídas com `git restore notebooks/<nome>.ipynb` para não enviá-las ao GitHub.
   - Não existe "célula 10": se gerar arquivos à mão (figuras, tabelas, `pip freeze`), envie-os com `git add`, `git commit` e `git push` (veja a tabela).
 - **Como saber se deu certo:** as mesmas mensagens do Colab: `[ok] ...`, `[git] enviado ao GitHub.` e `Lote concluído.`
 - **Se der errado:**
-  - Ficou muito lento ou a memória (RAM) acabou no BloodMNIST: no Windows, cada worker do carregamento de dados recebe uma cópia do dataset inteiro. Acrescente `--num-workers 0` ao comando. Isso só muda a sequência aleatória do augmentation; avise o grupo e registre no `DECISOES.md`.
+  - Ficou muito lento ou a memória (RAM) acabou no BloodMNIST: no Windows, cada worker do carregamento de dados recebe uma cópia do dataset inteiro. Diminua o número de workers (por exemplo, `--num-workers 2`). Isso só muda a sequência aleatória do augmentation; avise o grupo e registre no `DECISOES.md`.
+  - `OSError: [WinError 1455] The paging file is too small` (o lote trava e o Ctrl+C não responde): cada worker carrega as DLLs do CUDA e reserva 1 a 2 GB de memória virtual, e o arquivo de paginação do Windows é pequeno demais. Feche o terminal (ou finalize o `python.exe` no Gerenciador de Tarefas) e aumente a paginação: Win + R > `sysdm.cpl` > **Avançado** > **Desempenho: Configurações** > **Avançado** > **Memória virtual: Alterar** > desmarque o gerenciamento automático > disco `C:` > **Tamanho personalizado**, inicial 16384 e máximo 32768 (MB) > **Definir** > **OK**, e reinicie. Depois rode o mesmo comando: o que terminou é pulado. Ao fim do projeto, volte para o gerenciamento automático.
   - `[git] AVISO: não foi possível enviar ao GitHub`: confira a internet e o login do Git (rode `git push` sozinho para ver o erro). A cópia fica em `C:\dl-backup` e é enviada na próxima execução com `--autosave`.
   - Outros erros: veja a seção Problemas comuns (os conselhos sobre o Colab valem para o terminal sem o `!`).
 
@@ -558,11 +560,12 @@ dentro da pasta do repositório. No Linux, troque `C:\venvs\dl\Scripts\Activate.
 
 | Passo do guia | Comando no terminal do computador |
 |---|---|
-| A.4 Verificação dos dados | Abra `notebooks/00_data_check.ipynb` no VS Code (kernel `C:\venvs\dl`) e rode tudo |
+| A.4 Verificação dos dados | Abra `notebooks/00_data_check.ipynb` no VS Code (interpretador `C:\venvs\dl\Scripts\python.exe`, veja o Passo L.6) e rode tudo |
 | A.6 Busca de learning rate | `python -m tlsel.cli.lr_search --owner A --autosave` |
-| A.7 Baseline do `lp` | `python -m tlsel.cli.run --dataset flowers102 --scenario k10 --technique lp --seed 0 --autosave` |
-| A.8 Todos os treinos | `python -m tlsel.cli.run_batch --owner A --autosave` |
-| A.10 Versões das bibliotecas | `python -m pip freeze > experiments/pip_freeze_A.txt`, depois `git add experiments/pip_freeze_A.txt`, `git commit -m "versões: pessoa A"` e `git push` |
+| A.7 Baseline do `lp` | `python -m tlsel.cli.run --dataset flowers102 --scenario k10 --technique lp --seed 0 --autosave --num-workers 6` |
+| A.8 Treinos do Flowers102 | `python -m tlsel.cli.run_batch --owner A --dataset flowers102 --autosave --num-workers 6` |
+| A.8 Treinos do BloodMNIST | `python -m tlsel.cli.run_batch --owner A --dataset bloodmnist --autosave --num-workers 3` |
+| A.10 Versões das bibliotecas | `python -m pip freeze \| Out-File -Encoding ascii experiments\pip_freeze_A.txt` (no PowerShell, o `>` grava em UTF-16), depois `git add experiments/pip_freeze_A.txt`, `git commit -m "versões: pessoa A"` e `git push` |
 | Progresso | `python -m tlsel.cli.status --owner A` |
 
 ---
@@ -620,15 +623,15 @@ No `lpft`, ela pode falar em `lp_lr (LR da fase 1)`.
 ## 9. Seu checklist
 
 - **M2 (01/11):**
-  - [ ] Seção "Dados" no documento do grupo
-  - [ ] Preparação concluída: célula 6 mostra `Git configurado para push.`
+  - [x] Seção "Dados" no documento do grupo
+  - [x] Preparação concluída: célula 6 mostra `Git configurado para push.` (ou, rodando localmente, Passos L.1 a L.5 concluídos)
 - **M3 (05/11):**
-  - [ ] Notebook `00_data_check.ipynb` rodado, sem `AssertionError`, e comentado no grupo
+  - [x] Notebook `00_data_check.ipynb` rodado, sem `AssertionError`, e comentado no grupo
   - [ ] Parágrafos de He et al. (2016), Yosinski et al. (2014) e Nilsback e Zisserman (2008) enviados à Pessoa B (04/11)
-  - [ ] `configs/lr/scratch.yaml`, `configs/lr/lp.yaml` e `configs/lr/stages_34.yaml` no GitHub
-  - [ ] `results/runs/flowers102/k10/lp/seed0.json` no GitHub
+  - [x] `configs/lr/scratch.yaml`, `configs/lr/lp.yaml` e `configs/lr/stages_34.yaml` no GitHub
+  - [x] `results/runs/flowers102/k10/lp/seed0.json` no GitHub
 - **M4 (15/11 e 19/11):**
-  - [ ] Célula 11: `Pessoa A: 72/72 concluídas` (até 15/11)
+  - [x] Célula 11: `Pessoa A: 72/72 concluídas` (até 15/11)
   - [ ] Análise da H1 escrita
   - [ ] `REPRODUCIBILITY.md` preenchido e `experiments/pip_freeze_*.txt` no GitHub
 
