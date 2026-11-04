@@ -1,0 +1,26 @@
+{
+  "dataset": "flowers102",
+  "scenario": "k5",
+  "seed": 1,
+  "variant": "warmup",
+  "scores": {
+    "layer1": 0.11132537852972746,
+    "layer2": 0.09957827720791101,
+    "layer3": 0.0767893148586154,
+    "layer4": 0.06485259952023625
+  },
+  "ranking": [
+    "layer1",
+    "layer2",
+    "layer3",
+    "layer4"
+  ],
+  "selected_technique": "stages_12",
+  "warmup_epochs": 3,
+  "warmup_lr": 0.01,
+  "n_batches": 10,
+  "augment": false,
+  "device": "cuda",
+  "git_commit": "f5f2984",
+  "timestamp": "2026-11-04T03:49:24+00:00"
+}
