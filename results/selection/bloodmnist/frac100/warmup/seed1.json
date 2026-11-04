@@ -1,0 +1,26 @@
+{
+  "dataset": "bloodmnist",
+  "scenario": "frac100",
+  "seed": 1,
+  "variant": "warmup",
+  "scores": {
+    "layer1": 0.23937323838472366,
+    "layer2": 0.23837617188692092,
+    "layer3": 0.1542653486132622,
+    "layer4": 0.09894069507718087
+  },
+  "ranking": [
+    "layer1",
+    "layer2",
+    "layer3",
+    "layer4"
+  ],
+  "selected_technique": "stages_12",
+  "warmup_epochs": 3,
+  "warmup_lr": 0.01,
+  "n_batches": 10,
+  "augment": false,
+  "device": "cuda",
+  "git_commit": "a743337",
+  "timestamp": "2026-11-04T13:09:01+00:00"
+}
