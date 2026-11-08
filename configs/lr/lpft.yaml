@@ -2,6 +2,7 @@
 # lp_lr: LR da fase 1 (só a cabeça); lr: LR da fase 2 (rede inteira).
 bloodmnist:
   lp_lr: 0.1
+  lr: 0.001
 flowers102:
   lp_lr: 0.1
   lr: 0.01
