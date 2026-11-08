@@ -1,0 +1,4 @@
+# Learning rate escolhido para 'lpft' (gerado por tlsel.cli.lr_search).
+# lp_lr: LR da fase 1 (só a cabeça); lr: LR da fase 2 (rede inteira).
+flowers102:
+  lp_lr: 0.1
