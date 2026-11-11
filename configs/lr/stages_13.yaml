@@ -1,2 +1,3 @@
 # Learning rate escolhido para 'stages_13' (gerado por tlsel.cli.lr_search).
+bloodmnist: 0.01
 flowers102: 0.01
