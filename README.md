@@ -247,3 +247,44 @@ figures/        figuras do artigo (versionadas)
 notebooks/      colab_runner, verificação dos dados e análises
 tests/          testes automatizados (CPU, sem download)
 ```
+
+---
+
+## Adendo (24/11): divisão de trabalho da reta final
+
+As seções "Divisão de responsabilidades" e "Fluxo de trabalho de cada pessoa", acima,
+descrevem a **fase de treino**, com quatro pessoas (A, B, C e D). Elas continuam valendo como
+registro de quem rodou cada técnica, e o `configs/owners.yaml` ainda usa essa divisão.
+
+Os treinos terminaram em 12/11: as 282 execuções (180 treinos principais, 66 da busca de LR e
+36 medições da seleção) estão em `results/`. Da análise até a entrega do artigo, em
+**30/11**, o trabalho está dividido entre **três pessoas**:
+
+| Pessoa | Papel | Ferramenta | Entrega |
+|---|---|---|---|
+| Pessoa 1 | Análise da P1 (H1 e H2) | [`notebooks/02_analise_P1.ipynb`](notebooks/02_analise_P1.ipynb) | Tabela 1, Figuras 1 a 3, comparação com o MedMNIST, `results/tables/numeros_P1.md` e o rascunho dos resultados da P1 |
+| Pessoa 2 | Análise da P2 (H3) e análise de erros | [`notebooks/03_analise_P2_erros.ipynb`](notebooks/03_analise_P2_erros.ipynb) | Tabela 2, Figuras 4 e 5, matrizes de confusão, `results/tables/numeros_P2.md` e o rascunho dos resultados da P2, dos erros e da discussão da H3 |
+| Pessoa 3 | Artigo | Documento do artigo (fora do repositório) | Introdução, trabalhos relacionados, dados, método, discussão, conclusão e a versão final |
+
+**Os notebooks 02 e 03:**
+
+- não precisam de GPU, do Google Drive nem do download dos datasets: leem só `results/`;
+- clonam o repositório sozinhos no Colab, com o token dos Secrets (`GITHUB_TOKEN`);
+- rodam as análises numa pasta temporária e enviam ao GitHub **só os arquivos do próprio
+  dono**, então as duas pessoas podem rodar ao mesmo tempo sem conflito;
+- substituem o [`notebooks/01_analysis.ipynb`](notebooks/01_analysis.ipynb), que agora só
+  serve para testar as análises com dados fictícios e indica para onde foi cada parte dele.
+
+**Saídas:**
+
+| Pasta | Conteúdo |
+|---|---|
+| `results/tables/` | Tabelas em CSV e LaTeX (`booktabs`) e os resumos `numeros_P1.md` e `numeros_P2.md` |
+| `figures/` | Figuras do artigo em PDF (para o artigo) e PNG (para visualizar) |
+| `results/summary.csv` e `results/completeness.csv` | Uma linha por treino e o status de cada execução do plano |
+
+**Calendário:** notebooks rodados até 24/11; rascunhos dos resultados até 25/11; versão
+completa do artigo até 27/11; revisão cruzada em 28/11; entrega em 30/11.
+
+O passo a passo de cada pessoa está em
+[`guias/PLANO_FINAL_3_PESSOAS.md`](guias/PLANO_FINAL_3_PESSOAS.md).
