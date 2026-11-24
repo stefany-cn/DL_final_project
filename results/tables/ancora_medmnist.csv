@@ -1,0 +1,9 @@
+modelo,ACC teste,fonte
+ResNet-18 (28),0.958,MedMNIST v2 (publicado)
+ResNet-18 (224),0.963,MedMNIST v2 (publicado)
+ResNet-50 (28),0.956,MedMNIST v2 (publicado)
+ResNet-50 (224),0.95,MedMNIST v2 (publicado)
+Nosso FT (frac100),0.9901588229562508,este trabalho
+Nosso LP-FT (frac100),0.9882100750267954,este trabalho
+Nosso Do zero (frac100),0.9871382636655948,este trabalho
+Nosso LP (frac100),0.9389067524115756,este trabalho

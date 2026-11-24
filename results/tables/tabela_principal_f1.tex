@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\small
+\caption{F1 macro no teste (média $\pm$ desvio padrão entre seeds). Em negrito, a melhor técnica de cada cenário.}
+\label{tab:principal}
+\begin{tabular}{lrcccc}
+\toprule
+Técnica & Parâm. (Flowers / Blood) & Flowers k5 & Flowers k10 & Blood frac10 & Blood frac100 \\
+\midrule
+Do zero & 11.23M / 11.18M & 0.247 $\pm$ 0.012 & 0.363 $\pm$ 0.009 & 0.965 $\pm$ 0.004 & 0.988 $\pm$ 0.000 \\
+LP & 52k / 4k & 0.717 $\pm$ 0.012 & 0.797 $\pm$ 0.004 & 0.902 $\pm$ 0.003 & 0.938 $\pm$ 0.001 \\
+FT & 11.23M / 11.18M & 0.778 $\pm$ 0.009 & 0.862 $\pm$ 0.007 & \textbf{0.980 $\pm$ 0.002} & 0.992 $\pm$ 0.000 \\
+LP-FT & 11.23M / 11.18M & 0.767 $\pm$ 0.016 & 0.844 $\pm$ 0.006 & 0.970 $\pm$ 0.004 & 0.990 $\pm$ 0.001 \\
+\midrule
+E1+E2 & 726k / 678k & 0.708 $\pm$ 0.010 & 0.801 $\pm$ 0.007 & 0.976 $\pm$ 0.001 & 0.989 $\pm$ 0.001 \\
+E1+E3 & 2.30M / 2.25M & 0.730 $\pm$ 0.005 & 0.827 $\pm$ 0.006 & 0.976 $\pm$ 0.003 & 0.991 $\pm$ 0.000 \\
+E1+E4 & 8.59M / 8.55M & 0.782 $\pm$ 0.004 & 0.863 $\pm$ 0.004 & 0.972 $\pm$ 0.004 & 0.990 $\pm$ 0.001 \\
+E2+E3 & 2.68M / 2.63M & 0.738 $\pm$ 0.007 & 0.830 $\pm$ 0.006 & 0.975 $\pm$ 0.002 & \textbf{0.992 $\pm$ 0.001} \\
+E2+E4 & 8.97M / 8.92M & \textbf{0.788 $\pm$ 0.008} & \textbf{0.872 $\pm$ 0.004} & 0.975 $\pm$ 0.003 & 0.990 $\pm$ 0.001 \\
+E3+E4 & 10.55M / 10.50M & 0.788 $\pm$ 0.009 & 0.871 $\pm$ 0.001 & 0.970 $\pm$ 0.004 & 0.988 $\pm$ 0.001 \\
+\bottomrule
+\end{tabular}
+\end{table}

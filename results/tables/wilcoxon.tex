@@ -1,0 +1,30 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Testes de Wilcoxon pareados por (cenário, seed), com correção de Holm.}
+\label{tab:wilcoxon}
+\begin{tabular}{lllllll}
+\toprule
+dataset & method\_a & method\_b & n\_pairs & mean\_diff & p\_raw & p\_holm \\
+\midrule
+flowers102 & lp & ft & 10 & -0.0629 & 0.0020 & 0.0352 \\
+flowers102 & lpft & ft & 10 & -0.0144 & 0.0098 & 0.0938 \\
+flowers102 & scratch & ft & 10 & -0.5148 & 0.0020 & 0.0352 \\
+flowers102 & auto\_random\_head & stages\_34 & 10 & -0.0747 & 0.0020 & 0.0352 \\
+flowers102 & auto\_random\_head & stages\_12 & 10 & 0.0000 & 1.0000 & 1.0000 \\
+flowers102 & auto\_random\_head & best\_stages & 10 & -0.0756 & 0.0020 & 0.0352 \\
+flowers102 & auto\_warmup & stages\_34 & 10 & -0.0747 & 0.0020 & 0.0352 \\
+flowers102 & auto\_warmup & stages\_12 & 10 & 0.0000 & 1.0000 & 1.0000 \\
+flowers102 & auto\_warmup & best\_stages & 10 & -0.0756 & 0.0020 & 0.0352 \\
+bloodmnist & lp & ft & 8 & -0.0693 & 0.0078 & 0.0938 \\
+bloodmnist & lpft & ft & 8 & -0.0070 & 0.0078 & 0.0938 \\
+bloodmnist & scratch & ft & 8 & -0.0110 & 0.0078 & 0.0938 \\
+bloodmnist & auto\_random\_head & stages\_34 & 8 & 0.0037 & 0.0391 & 0.3125 \\
+bloodmnist & auto\_random\_head & stages\_12 & 8 & 0.0000 & 1.0000 & 1.0000 \\
+bloodmnist & auto\_random\_head & best\_stages & 8 & -0.0010 & 0.2500 & 1.0000 \\
+bloodmnist & auto\_warmup & stages\_34 & 8 & 0.0037 & 0.0391 & 0.3125 \\
+bloodmnist & auto\_warmup & stages\_12 & 8 & 0.0000 & 1.0000 & 1.0000 \\
+bloodmnist & auto\_warmup & best\_stages & 8 & -0.0010 & 0.2500 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
