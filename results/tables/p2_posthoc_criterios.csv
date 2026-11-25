@@ -1,0 +1,13 @@
+dataset,scenario,criterio,regret_medio,taxa_acerto,escolhas
+bloodmnist,frac10,ganho do aquecimento,0.002755385738682126,0.0,"stages_12×3, stages_23×2"
+bloodmnist,frac10,invertido (menores escores),0.007135695413477983,0.0,stages_34×5
+bloodmnist,frac10,original (maiores escores),0.0015274037570617294,0.0,stages_12×5
+bloodmnist,frac100,ganho do aquecimento,0.0019948195818137635,0.3333333333333333,"stages_12×2, stages_23×1"
+bloodmnist,frac100,invertido (menores escores),0.00313940732747812,0.0,stages_34×3
+bloodmnist,frac100,original (maiores escores),0.0027185786543340398,0.0,stages_12×3
+flowers102,k10,ganho do aquecimento,0.04402168454894877,0.0,"stages_13×4, stages_23×1"
+flowers102,k10,invertido (menores escores),0.0016574002598495508,0.4,stages_34×5
+flowers102,k10,original (maiores escores),0.07190365642286997,0.0,stages_12×5
+flowers102,k5,ganho do aquecimento,0.037509645968314076,0.2,"stages_34×2, stages_13×1, stages_23×1, stages_12×1"
+flowers102,k5,invertido (menores escores),0.001344398673074565,0.6,stages_34×5
+flowers102,k5,original (maiores escores),0.08046664052068686,0.0,stages_12×5

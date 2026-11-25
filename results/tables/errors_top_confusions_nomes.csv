@@ -1,0 +1,11 @@
+dataset,rank,true_class,pred_class,mean_rate
+flowers102,1,45 (wallflower),88 (watercress),0.1761363636363636
+flowers102,2,2 (canterbury bells),8 (monkshood),0.162
+flowers102,3,3 (sweet pea),87 (cyclamen),0.1116666666666666
+flowers102,4,31 (garden phlox),84 (desert-rose),0.1024
+flowers102,5,50 (petunia),82 (hibiscus),0.0994957983193277
+bloodmnist,1,monócito,granulócito imaturo,0.0337558685446009
+bloodmnist,2,granulócito imaturo,neutrófilo,0.0258721934369602
+bloodmnist,3,neutrófilo,granulócito imaturo,0.0258058058058058
+bloodmnist,4,basófilo,granulócito imaturo,0.0238524590163934
+bloodmnist,5,granulócito imaturo,monócito,0.0162924582613701

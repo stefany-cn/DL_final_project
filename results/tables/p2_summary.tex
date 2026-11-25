@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Seleção automática: taxa de acerto, posição média entre as 6 combinações e regret médio de F1 macro.}
+\label{tab:p2}
+\begin{tabular}{lllllllll}
+\toprule
+dataset & scenario & variant & n & hit\_rate & mean\_rank & mean\_regret & f1\_selected & f1\_best \\
+\midrule
+flowers102 & k5 & random\_head & 5 & 0.000 & 6.000 & 0.080 & 0.708 & 0.789 \\
+flowers102 & k5 & warmup & 5 & 0.000 & 6.000 & 0.080 & 0.708 & 0.789 \\
+flowers102 & k10 & random\_head & 5 & 0.000 & 6.000 & 0.072 & 0.801 & 0.873 \\
+flowers102 & k10 & warmup & 5 & 0.000 & 6.000 & 0.072 & 0.801 & 0.873 \\
+bloodmnist & frac10 & random\_head & 5 & 0.000 & 2.800 & 0.002 & 0.976 & 0.978 \\
+bloodmnist & frac10 & warmup & 5 & 0.000 & 2.800 & 0.002 & 0.976 & 0.978 \\
+bloodmnist & frac100 & random\_head & 3 & 0.000 & 5.333 & 0.003 & 0.989 & 0.992 \\
+bloodmnist & frac100 & warmup & 3 & 0.000 & 5.333 & 0.003 & 0.989 & 0.992 \\
+\bottomrule
+\end{tabular}
+\end{table}

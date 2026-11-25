@@ -1,0 +1,5 @@
+dataset,variant,n_selections,layer1,layer2,layer3,layer4
+bloodmnist,random_head,8,8,8,0,0
+bloodmnist,warmup,8,8,8,0,0
+flowers102,random_head,10,10,10,0,0
+flowers102,warmup,10,10,10,0,0
